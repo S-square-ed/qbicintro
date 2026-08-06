@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QBIC — Structural Engineering Capabilities</title>
+<meta name="description" content="QBIC architects & engineers — structural design of steel structures, digital wind tunnel analysis, CBFEM joint verification, Tekla & CAD workshop drawings. Ghent, Belgium.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;800&family=Fira+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#c2281d; --red-deep:#9a1f15; --orange:#e0491f;
+  --ink:#16181d; --ink-2:#23262c; --dark:#101216; --dark-2:#171a20;
+  --paper:#ffffff; --paper-2:#f4f4f4; --card:#ffffff;
+  --line:#e7e7e7; --line-dark:rgba(255,255,255,.08);
+  --muted:#6d7278; --muted-dark:#9aa0a8;
+  --cond:'Fira Sans Condensed',Arial,sans-serif;
+  --sans:'Fira Sans',Segoe UI,Arial,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.6;overflow-x:hidden}
+::selection{background:var(--red);color:#fff}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+
+/* ---------- scroll progress ---------- */
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--red),var(--orange));z-index:1000;transition:width .1s linear}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:900;display:flex;align-items:center;gap:2rem;padding:.7rem 2rem;background:rgba(255,255,255,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s, background .3s}
+nav.scrolled{border-bottom-color:var(--line)}
+nav .brand{display:flex;align-items:center;gap:.7rem;margin-right:auto}
+nav .brand img{height:44px;width:auto}
+nav .brand span{font-family:var(--cond);font-weight:600;letter-spacing:.18em;font-size:.8rem;color:var(--muted);text-transform:uppercase}
+nav .links{display:flex;gap:1.4rem;font-family:var(--cond);font-size:.82rem;letter-spacing:.08em;text-transform:uppercase}
+nav .links a{color:var(--muted);position:relative;padding:.2rem 0;transition:color .25s}
+nav .links a::after{content:"";position:absolute;left:0;bottom:-2px;width:0;height:2px;background:var(--red);transition:width .25s}
+nav .links a:hover,nav .links a.active{color:var(--ink)}
+nav .links a:hover::after,nav .links a.active::after{width:100%}
+nav.on-dark{background:rgba(16,18,22,.82)}
+nav.on-dark .links a{color:var(--muted-dark)} nav.on-dark .links a:hover,nav.on-dark .links a.active{color:#fff}
+nav.on-dark .brand span{color:var(--muted-dark)}
+nav.on-dark .brand img{filter:drop-shadow(0 0 1px rgba(255,255,255,.6)) brightness(1.9)}
+@media(max-width:960px){nav .links{display:none}}
+
+/* ---------- step rail ---------- */
+#rail{position:fixed;right:1.4rem;top:50%;transform:translateY(-50%);z-index:800;display:flex;flex-direction:column;gap:.9rem}
+#rail a{display:flex;align-items:center;gap:.6rem;justify-content:flex-end}
+#rail .lbl{font-family:var(--cond);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);opacity:0;transform:translateX(6px);transition:.25s;white-space:nowrap}
+#rail .dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--muted);background:transparent;transition:.25s;flex:none}
+#rail a:hover .lbl{opacity:1;transform:none}
+#rail a.active .dot{background:var(--red);border-color:var(--red);transform:scale(1.35)}
+#rail a.active .lbl{opacity:1;transform:none;color:var(--red)}
+body.dark-zone #rail .dot{border-color:var(--muted-dark)}
+@media(max-width:1200px){#rail{display:none}}
+
+/* ---------- sections ---------- */
+section{position:relative;min-height:100vh;padding:7rem 6vw 5rem;display:flex;flex-direction:column;justify-content:center}
+.wrap{max-width:1180px;margin:0 auto;width:100%}
+.dark{background:var(--dark);color:#e8eaee}
+.dark .muted{color:var(--muted-dark)}
+.muted{color:var(--muted)}
+.grid-bg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:72px 72px;opacity:.45;mask-image:radial-gradient(ellipse at 50% 40%,#000 30%,transparent 75%)}
+.dark .grid-bg{background-image:linear-gradient(var(--line-dark) 1px,transparent 1px),linear-gradient(90deg,var(--line-dark) 1px,transparent 1px);opacity:.5}
+
+/* step header */
+.step-head{display:flex;align-items:baseline;gap:1.2rem;margin-bottom:.6rem}
+.step-num{font-family:var(--cond);font-weight:600;font-size:.9rem;letter-spacing:.22em;color:var(--red);border:1px solid currentColor;padding:.25rem .7rem;border-radius:2rem;white-space:nowrap}
+.step-line{flex:1;height:1px;background:var(--line)}
+.dark .step-line{background:var(--line-dark)}
+h2{font-size:clamp(1.9rem,4.2vw,3.1rem);font-weight:800;line-height:1.12;letter-spacing:-.015em;margin:.4rem 0 1.1rem}
+h2 .accent{color:var(--red)}
+.lede{font-size:clamp(1rem,1.5vw,1.15rem);max-width:46rem;font-weight:300}
+.lede b,.lede strong{font-weight:600}
+.lede,.checks li,.az-item p,.mat p,.jp{text-align:justify}
+
+/* reveal animations */
+.rv{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.6,.2,1),transform .8s cubic-bezier(.2,.6,.2,1)}
+.rv.in{opacity:1;transform:none}
+.rv.d1{transition-delay:.1s}.rv.d2{transition-delay:.22s}.rv.d3{transition-delay:.34s}.rv.d4{transition-delay:.46s}.rv.d5{transition-delay:.58s}
+.rv-l{opacity:0;transform:translateX(-40px);transition:.9s cubic-bezier(.2,.6,.2,1)}
+.rv-r{opacity:0;transform:translateX(40px);transition:.9s cubic-bezier(.2,.6,.2,1)}
+.rv-l.in,.rv-r.in{opacity:1;transform:none}
+
+/* ---------- hero ---------- */
+#hero{padding-top:5rem;overflow:hidden}
+#hero .wrap{display:grid;grid-template-columns:1fr;gap:3rem;align-items:center;max-width:1000px}
+#windCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero-eyebrow{font-family:var(--cond);letter-spacing:.24em;text-transform:uppercase;font-size:.8rem;color:var(--red);font-weight:600;margin-bottom:1.2rem}
+#hero h1{font-size:clamp(2.4rem,5.6vw,4.3rem);font-weight:800;line-height:1.05;letter-spacing:-.02em}
+#hero h1 em{font-style:normal;color:var(--red)}
+#hero .sub{margin:1.4rem 0 2rem;max-width:34rem;font-weight:300;font-size:clamp(1rem,1.6vw,1.2rem)}
+.btn-row{display:flex;gap:1rem;flex-wrap:wrap}
+.btn{font-family:var(--cond);letter-spacing:.12em;text-transform:uppercase;font-size:.85rem;font-weight:600;padding:.85rem 1.6rem;border-radius:3px;transition:.25s;display:inline-flex;align-items:center;gap:.5rem}
+.btn.primary{background:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red-deep);transform:translateY(-2px);box-shadow:0 10px 24px rgba(194,40,29,.28)}
+.btn.ghost{border:1px solid var(--ink);color:var(--ink)}
+.btn.ghost:hover{background:var(--ink);color:#fff;transform:translateY(-2px)}
+.dark .btn.ghost{border-color:#fff;color:#fff}.dark .btn.ghost:hover{background:#fff;color:var(--ink)}
+#hero .logo-big{width:min(230px,44vw);margin-bottom:1.6rem}
+.hero-stats{display:flex;gap:2.6rem;margin-top:2.8rem;flex-wrap:wrap}
+.hstat .n{font-weight:800;font-size:1.9rem;letter-spacing:-.02em;color:var(--ink)}
+.hstat .n span{color:var(--red)}
+.hstat .t{font-family:var(--cond);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.scroll-cue{position:absolute;bottom:6.4rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.4rem;color:var(--muted);font-family:var(--cond);font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;z-index:5}
+.scroll-cue .mouse{width:22px;height:36px;border:2px solid var(--muted);border-radius:12px;position:relative}
+.scroll-cue .mouse::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:7px;background:var(--red);border-radius:2px;transform:translateX(-50%);animation:wheel 1.6s infinite}
+@keyframes wheel{0%{opacity:0;top:5px}30%{opacity:1}100%{opacity:0;top:20px}}
+.skyline{position:absolute;bottom:0;left:0;right:0;pointer-events:none;opacity:.9}
+.skyline img{width:100%;height:auto;display:block}
+
+/* ---------- pipeline strip (hero bottom) ---------- */
+.pipeline{position:relative;background:var(--ink);color:#fff;padding:1.6rem 6vw;z-index:6}
+.pipeline .in-row{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;justify-content:space-between}
+.pipe-step{display:flex;align-items:center;gap:.55rem;font-family:var(--cond);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:#cfd3d9;opacity:0;transform:translateY(10px);transition:.6s}
+.pipe-step.in{opacity:1;transform:none}
+.pipe-step .k{color:var(--orange);font-weight:600}
+.pipe-arrow{color:var(--red);opacity:.8;font-size:.9rem}
+@media(max-width:900px){.pipeline .in-row{justify-content:flex-start}}
+
+/* ---------- feature layouts ---------- */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:3.4rem;align-items:center}
+.split.rev{grid-template-columns:1fr 1fr}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+.fig{position:relative;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 18px 50px rgba(20,22,26,.14);border:1px solid var(--line)}
+.dark .fig{border-color:var(--line-dark);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.fig img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.6,.2,1)}
+.fig:hover img{transform:scale(1.045)}
+.fig .cap{position:absolute;left:0;right:0;bottom:0;padding:.55rem .9rem;font-family:var(--cond);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;background:linear-gradient(transparent,rgba(16,18,22,.82));color:#fff;display:flex;justify-content:space-between;gap:1rem}
+.fig .cap .src{opacity:.65}
+.checks{list-style:none;margin:1.6rem 0 0}
+.checks li{padding-left:2rem;position:relative;margin-bottom:.85rem;font-weight:300}
+.checks li b{font-weight:600}
+.checks li::before{content:"";position:absolute;left:0;top:.48em;width:14px;height:8px;border-left:2.5px solid var(--red);border-bottom:2.5px solid var(--red);transform:rotate(-45deg)}
+.chips{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.4rem}
+.chip{font-family:var(--cond);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;padding:.42rem .85rem;border:1px solid var(--line);border-radius:2rem;color:var(--muted);background:var(--card);transition:.25s}
+.chip:hover{border-color:var(--red);color:var(--red);transform:translateY(-2px)}
+.dark .chip{background:transparent;border-color:var(--line-dark);color:var(--muted-dark)}
+.dark .chip:hover{border-color:var(--orange);color:var(--orange)}
+
+/* gallery grid */
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1rem;margin-top:2.6rem}
+.gal .fig{aspect-ratio:1/.86;cursor:zoom-in}
+.gal .fig img{object-fit:cover}
+@media(max-width:1000px){.gal{grid-template-columns:repeat(2,1fr)}}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;margin-top:2.6rem}
+@media(max-width:900px){.strip{grid-template-columns:1fr}}
+
+/* counters */
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:3rem}
+.counter{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1.4rem 1.2rem;text-align:left;position:relative;overflow:hidden}
+.counter::before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform 1s .3s}
+.counter.in::before{transform:none}
+.counter .n{font-weight:800;font-size:2.2rem;letter-spacing:-.02em}
+.counter .n i{font-style:normal;color:var(--red)}
+.counter .t{font-family:var(--cond);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:.2rem}
+@media(max-width:900px){.counters{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- wind section ---------- */
+#wind{overflow:hidden}
+#windLines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5}
+.video-card{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.55);border:1px solid var(--line-dark)}
+.video-card video{width:100%;display:block}
+.video-card .tag{position:absolute;top:.9rem;left:.9rem;background:rgba(16,18,22,.72);backdrop-filter:blur(6px);color:#fff;font-family:var(--cond);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;padding:.4rem .8rem;border-radius:3px;display:flex;align-items:center;gap:.5rem}
+.video-card .tag .live{width:8px;height:8px;border-radius:50%;background:var(--orange);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+.wind-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:3rem;align-items:center}
+@media(max-width:900px){.wind-grid{grid-template-columns:1fr}}
+/* polar chart */
+#polar{width:100%;max-width:420px;margin:0 auto}
+#polar .ring{fill:none;stroke:rgba(255,255,255,.1)}
+#polar .axis{stroke:rgba(255,255,255,.14);stroke-width:1}
+#polar .pline{fill:rgba(224,73,31,.16);stroke:var(--orange);stroke-width:2;stroke-linejoin:round}
+#polar .pdot{fill:#fff;stroke:var(--orange);stroke-width:2}
+#polar text{fill:var(--muted-dark);font-family:var(--cond);font-size:9.5px;letter-spacing:.08em}
+#polar .val{fill:#fff;font-size:8.6px}
+
+/* ---------- compare slider (CBFEM) ---------- */
+.compare{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);box-shadow:0 18px 50px rgba(20,22,26,.16);aspect-ratio:4/3;background:#fff;cursor:ew-resize;user-select:none}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;pointer-events:none}
+.compare .top{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.compare .handle{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--red);pointer-events:none}
+.compare .handle::after{content:"◀ ▶";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--red);color:#fff;font-size:.62rem;letter-spacing:.12em;padding:.5rem .55rem;border-radius:2rem;white-space:nowrap;font-family:var(--cond)}
+.compare .lab{position:absolute;top:.8rem;font-family:var(--cond);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;padding:.35rem .7rem;border-radius:3px;background:rgba(16,18,22,.72);color:#fff;pointer-events:none}
+.compare .lab.l{left:.8rem}.compare .lab.r{right:.8rem}
+/* utilization bars */
+.utz{margin-top:2.2rem}
+.utz .row{display:grid;grid-template-columns:9rem 1fr 3.4rem;align-items:center;gap:1rem;margin-bottom:.7rem}
+.utz .name{font-family:var(--cond);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.utz .bar{height:10px;border-radius:6px;background:var(--paper-2);overflow:hidden;border:1px solid var(--line)}
+.utz .fill{height:100%;width:0;border-radius:6px;transition:width 1.4s cubic-bezier(.2,.6,.2,1)}
+.utz .pct{font-weight:600;font-size:.85rem;text-align:right}
+
+/* ---------- drawings ---------- */
+.blueprint{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem;position:relative;box-shadow:0 14px 40px rgba(20,22,26,.1);overflow:hidden}
+.blueprint::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(194,40,29,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(194,40,29,.05) 1px,transparent 1px);background-size:24px 24px;pointer-events:none}
+.blueprint img{width:100%;object-fit:contain;max-height:340px;margin:auto}
+.blueprint .bp-cap{font-family:var(--cond);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;padding:.6rem .2rem 0}
+.motto{margin-top:3rem;border-left:4px solid var(--red);padding:1rem 1.6rem;background:var(--card);border-radius:0 8px 8px 0;box-shadow:0 10px 30px rgba(20,22,26,.08);font-size:1.15rem;font-weight:300}
+.motto b{font-weight:600;color:var(--red)}
+
+/* ---------- beyond cards ---------- */
+.mat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem;margin-top:2.8rem}
+@media(max-width:900px){.mat-cards{grid-template-columns:1fr}}
+.mat{background:var(--dark-2);border:1px solid var(--line-dark);border-radius:10px;padding:1.8rem;position:relative;overflow:hidden;transition:.35s}
+.mat:hover{transform:translateY(-6px);border-color:rgba(224,73,31,.5)}
+.mat .ic{font-size:1.6rem;margin-bottom:1rem;display:inline-flex;width:52px;height:52px;align-items:center;justify-content:center;border-radius:8px;background:rgba(224,73,31,.12);color:var(--orange)}
+.mat h3{font-size:1.15rem;font-weight:600;margin-bottom:.5rem}
+.mat p{font-weight:300;font-size:.92rem;color:var(--muted-dark)}
+.mat .std{margin-top:1rem;font-family:var(--cond);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+
+/* ---------- A→Z timeline ---------- */
+.az{margin-top:3rem;position:relative}
+.az::before{content:"";position:absolute;left:19px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.az-item{position:relative;padding:0 0 2.1rem 4rem}
+.az-item:last-child{padding-bottom:0}
+.az-item .bullet{position:absolute;left:8px;top:2px;width:24px;height:24px;border-radius:50%;background:var(--paper);border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-size:.6rem;font-weight:600;color:var(--muted);transition:.4s}
+.az-item.in .bullet{border-color:var(--red);color:#fff;background:var(--red);box-shadow:0 0 0 6px rgba(194,40,29,.12)}
+.az-item h4{font-weight:600;font-size:1.02rem}
+.az-item h4 span{font-family:var(--cond);color:var(--red);letter-spacing:.14em;font-size:.78rem;margin-right:.6rem;text-transform:uppercase}
+.az-item p{font-weight:300;font-size:.92rem;color:var(--muted);max-width:44rem}
+
+/* ---------- contact / footer ---------- */
+#contact{padding-bottom:0}
+.contact-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:3rem;align-items:start}
+@media(max-width:900px){.contact-grid{grid-template-columns:1fr}}
+.c-item{display:flex;gap:1rem;margin-bottom:1.3rem;align-items:flex-start}
+.c-item .ic{width:44px;height:44px;flex:none;border-radius:8px;background:rgba(194,40,29,.09);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.c-item .t1{font-family:var(--cond);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.c-item .t2{font-weight:500}
+.c-item a.t2:hover{color:var(--red)}
+footer{margin-top:4rem;position:relative}
+footer .sky{opacity:.85}
+footer .bar{background:var(--ink);color:#9aa0a8;padding:1.1rem 6vw;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-family:var(--cond);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+footer .bar a:hover{color:#fff}
+
+/* ---------- lightbox ---------- */
+#lightbox{position:fixed;inset:0;background:rgba(10,11,13,.92);z-index:1200;display:none;align-items:center;justify-content:center;padding:4vh 4vw;cursor:zoom-out}
+#lightbox.open{display:flex}
+#lightbox img{max-width:100%;max-height:86vh;object-fit:contain;border-radius:6px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+#lightbox .lb-cap{position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);color:#cfd3d9;font-family:var(--cond);letter-spacing:.14em;text-transform:uppercase;font-size:.78rem}
+#lightbox .x{position:absolute;top:2.5vh;right:3vw;color:#fff;font-size:1.6rem;cursor:pointer;font-family:var(--sans)}
+
+/* key hint */
+#keyhint{position:fixed;bottom:1.2rem;left:1.4rem;z-index:700;font-family:var(--cond);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:flex;gap:.5rem;align-items:center;opacity:.85}
+#keyhint kbd{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:.15rem .45rem;font-family:var(--cond);box-shadow:0 2px 0 var(--line)}
+body.dark-zone #keyhint{color:var(--muted-dark)} body.dark-zone #keyhint kbd{background:var(--dark-2);border-color:var(--line-dark);box-shadow:0 2px 0 var(--line-dark)}
+@media(max-width:900px){#keyhint{display:none}}
+@media(prefers-reduced-motion:reduce){.rv,.rv-l,.rv-r{transition:none;opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<nav id="nav">
+  <a class="brand" href="#hero"><img src="assets/logo_qbic.png" alt="QBIC"><span>Architects &amp; Engineers</span></a>
+  <div class="links">
+    <a href="#structures">Structures</a>
+    <a href="#wind">Wind</a>
+    <a href="#analysis">Analysis</a>
+    <a href="#joints">Joints</a>
+    <a href="#cbfem">CBFEM</a>
+    <a href="#drawings">Drawings</a>
+    <a href="#beyond">Beyond</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<div id="rail"></div>
+
+<!-- ============ 00 HERO ============ -->
+<section id="hero">
+  <canvas id="windCanvas"></canvas>
+  <div class="grid-bg"></div>
+  <div class="wrap" style="position:relative;z-index:4">
+    <div>
+      <img class="logo-big rv in" src="assets/logo_qbic.png" alt="QBIC logo">
+      <div class="hero-eyebrow rv in d1">QBIC · Architects &amp; Engineers · Ghent, Belgium</div>
+      <h1 class="rv in d2">From the first <em>wind vector</em><br>to the last <em>bolt</em>.</h1>
+      <p class="sub rv in d3 jp">QBIC delivers complete structural engineering: design of steel structures, CFD-based wind load analysis, seamless joint design with CBFEM verification, and fabrication-ready Tekla &amp; CAD workshop drawings — from first concept to final bolt.</p>
+      <div class="btn-row rv in d4">
+        <a class="btn primary" href="#structures">Explore our capabilities ↓</a>
+        <a class="btn ghost" href="#contact">Contact us</a>
+      </div>
+      <div class="hero-stats rv in d5">
+        <div class="hstat"><div class="n" data-count="1000">0<span>+</span></div><div class="t">Structural studies</div></div>
+        <div class="hstat"><div class="n" data-count="36">0<span>&nbsp;m</span></div><div class="t">Modular tower systems</div></div>
+        <div class="hstat"><div class="n" data-count="12">0<span></span></div><div class="t">Wind directions per study</div></div>
+        <div class="hstat"><div class="n" data-count="100">0<span>%</span></div><div class="t">Eurocode compliant</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-cue"><div class="mouse"></div>Scroll</div>
+  <div class="skyline"><img src="assets/skyline.png" alt=""></div>
+</section>
+
+<!-- pipeline strip -->
+<div class="pipeline" id="pipeline">
+  <div class="in-row">
+    <div class="pipe-step"><span class="k">01</span> Structure</div><div class="pipe-arrow">▸</div>
+    <div class="pipe-step"><span class="k">02</span> Wind</div><div class="pipe-arrow">▸</div>
+    <div class="pipe-step"><span class="k">03</span> Analysis</div><div class="pipe-arrow">▸</div>
+    <div class="pipe-step"><span class="k">04</span> Joints</div><div class="pipe-arrow">▸</div>
+    <div class="pipe-step"><span class="k">05</span> CBFEM</div><div class="pipe-arrow">▸</div>
+    <div class="pipe-step"><span class="k">06</span> Drawings</div><div class="pipe-arrow">▸</div>
+    <div class="pipe-step"><span class="k">07</span> Beyond steel</div>
+  </div>
+</div>
+
+<!-- ============ 01 STRUCTURES ============ -->
+<section id="structures">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num">Step 01 — Structure</span><span class="step-line"></span></div>
+    <h2 class="rv d1">Design of <span class="accent">steel structures</span>.</h2>
+    <p class="lede rv d2">Lattice towers, industrial frames, rooftop structures, canopies, platforms and modular support systems. Every structure is designed to the Eurocodes with the applicable National Annexes and developed from first concept to a fully verified design — shaped by <b>site conditions, equipment and wind</b>.</p>
+    <div class="split" style="margin-top:3rem">
+      <div class="rv-l">
+        <ul class="checks">
+          <li><b>Towers &amp; masts</b> — self-supporting lattice structures and modular systems up to 36 m, engineered once and deployed repeatedly.</li>
+          <li><b>Rooftop &amp; industrial steel</b> — ballasted frames and support structures that transfer load without compromising the parent structure.</li>
+          <li><b>Assessment &amp; strengthening</b> — capacity verification of existing structures and targeted reinforcement design where demands increase.</li>
+          <li><b>Execution-ready design</b> — consequence class CC2 / EXC2, with fabrication, installation and maintenance requirements documented in every study.</li>
+        </ul>
+        <div class="chips">
+          <span class="chip">EN 1990–1999 + ANB</span><span class="chip">NBN EN 1993</span><span class="chip">S235 – S355</span><span class="chip">Hot-dip galvanized</span><span class="chip">CC2 · EXC2</span>
+        </div>
+      </div>
+      <div class="rv-r">
+        <div class="fig"><img src="assets/base_frame.png" alt="Modular steel base frame — RFEM model" loading="lazy" style="background:#fff;object-fit:contain"><div class="cap"><span>Modular base frame</span><span class="src">RFEM model</span></div></div>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="fig rv d1 lb" data-cap="Self-supporting mast on cross-beam grillage"><img src="assets/struct_mast.png" alt="Lattice mast model" loading="lazy" style="background:#fff;object-fit:contain"><div class="cap"><span>Free-standing mast</span></div></div>
+      <div class="fig rv d2 lb" data-cap="Antenna support structure — replacement study"><img src="assets/struct_antennas_red.png" alt="Antenna structure render" loading="lazy" style="background:#fff;object-fit:contain"><div class="cap"><span>Antenna frames</span></div></div>
+      <div class="fig rv d3 lb" data-cap="Modular ballast base — no foundation required"><img src="assets/base_ballast.png" alt="Ballasted base with blocks" loading="lazy" style="background:#fff;object-fit:contain"><div class="cap"><span>Ballasted base system</span></div></div>
+    </div>
+    <div class="counters">
+      <div class="counter rv"><div class="n"><span data-count="1000">0</span><i>+</i></div><div class="t">Structural studies delivered</div></div>
+      <div class="counter rv d1"><div class="n"><span data-count="15">0</span><i>+</i></div><div class="t">Years of engineering practice</div></div>
+      <div class="counter rv d2"><div class="n"><span data-count="36">0</span><i>&nbsp;m</i></div><div class="t">Modular tower systems</div></div>
+      <div class="counter rv d3"><div class="n"><span data-count="48">0</span><i>&nbsp;h</i></div><div class="t">Fast-track study turnaround</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 WIND ============ -->
+<section id="wind" class="dark">
+  <canvas id="windLines"></canvas>
+  <div class="grid-bg"></div>
+  <div class="wrap" style="position:relative;z-index:3">
+    <div class="step-head rv"><span class="step-num" style="color:var(--orange)">Step 02 — Wind</span><span class="step-line"></span></div>
+    <h2 class="rv d1">Wind loads from simulation,<br><span class="accent" style="color:var(--orange)">not from tables.</span></h2>
+    <p class="lede rv d2">Code-based load generators idealise a structure as an isolated block on flat terrain. <b>RWIND</b>, our numerical wind tunnel, computes the actual flow field around the actual geometry — including topography, neighbouring buildings, openings and mounted equipment — and applies the resulting pressures directly to the structural model.</p>
+    <div class="wind-grid" style="margin-top:3rem">
+      <div class="rv-l">
+        <div class="video-card">
+          <video src="assets/rwind.mp4" poster="assets/rwind_poster.jpg" autoplay muted loop playsinline></video>
+          <div class="tag"><span class="live"></span>RWIND · CFD simulation of a QBIC tower</div>
+        </div>
+        <div class="strip" style="grid-template-columns:repeat(2,1fr);margin-top:1.1rem">
+          <div class="fig lb" data-cap="Wind streamlines around structure and mounted equipment"><img src="assets/rwind_flow.png" alt="CFD streamlines around structure" loading="lazy"><div class="cap"><span>Streamlines</span></div></div>
+          <div class="fig lb" data-cap="Batch simulations — the structure analysed from every direction"><img src="assets/rwind_grid.png" alt="Grid of RWIND simulations" loading="lazy"><div class="cap"><span>12-direction sweep</span></div></div>
+        </div>
+      </div>
+      <div class="rv-r">
+        <svg id="polar" viewBox="0 0 340 340" aria-label="Wind load per direction"></svg>
+        <p class="muted" style="font-family:var(--cond);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;text-align:center;margin-top:.6rem">Computed global wind load per direction [kN] — QBIC benchmark study</p>
+        <ul class="checks" style="margin-top:1.8rem">
+          <li><b>Loads on every component</b> — primary structure, façade and cladding, and non-structural elements such as antennas, dishes and cable trays, resolved per surface.</li>
+          <li><b>Topography &amp; surroundings</b> — orographic speed-up and the shielding or turbulence generated by adjacent buildings are simulated rather than approximated.</li>
+          <li><b>Openings &amp; permeability</b> — flow through openings and permeable surfaces is modelled explicitly, including internal pressure effects.</li>
+          <li><b>Steady &amp; transient CFD</b> — RANS simulation for design wind speeds; transient LES-class analysis for vortex shedding and dynamic phenomena.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 ANALYSIS ============ -->
+<section id="analysis">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num">Step 03 — Analysis</span><span class="step-line"></span></div>
+    <h2 class="rv d1">One model. <span class="accent">Every answer.</span></h2>
+    <p class="lede rv d2">Our analysis platform is <b>Dlubal RFEM 6</b> with the digital wind tunnel integrated directly into it. Wind pressures transfer from the CFD simulation onto members and surfaces automatically; the same model then provides internal forces, deformations, stability, dynamics and code-based design checks — without manual load transfer between tools.</p>
+    <div class="split" style="margin-top:3rem">
+      <div class="rv-l">
+        <div class="fig lb" data-cap="Member utilization per module — every leg, diagonal and horizontal checked"><img src="assets/utilization.png" alt="Member utilization of tower" loading="lazy" style="object-fit:contain;background:#fff"><div class="cap"><span>Member utilization map</span><span class="src">RFEM 6</span></div></div>
+      </div>
+      <div class="rv-r">
+        <ul class="checks">
+          <li><b>Geometrically nonlinear analysis</b> — second-order effects, imperfections and structure factor c<sub>s</sub>c<sub>d</sub> where slenderness demands it.</li>
+          <li><b>Stability &amp; dynamics</b> — buckling modes, natural frequencies and along-wind response of slender structures.</li>
+          <li><b>Steel design to EN 1993</b> — member and cross-section checks with the Belgian National Annex, documented per element.</li>
+          <li><b>Full audit trail</b> — every study ships as a transparent report: loads, combinations, utilizations, reactions.</li>
+        </ul>
+        <div class="chips">
+          <span class="chip">RFEM 6</span><span class="chip">RWIND 3</span><span class="chip">Steel Design</span><span class="chip">Steel Joints · CBFEM</span><span class="chip">Modal &amp; Stability</span><span class="chip">Concrete · Aluminum · Masonry add-ons</span>
+        </div>
+        <p class="muted jp" style="margin-top:1.6rem;font-size:.95rem">Model exchange is equally direct: we import and export via <b>DSTV, SDNF, IFC, STEP, SAF and DWG</b>, allowing a fabrication model to become a calculation model without remodelling.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 JOINTS ============ -->
+<section id="joints">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num">Step 04 — Joints</span><span class="step-line"></span></div>
+    <h2 class="rv d1">Steel joints, designed<br><span class="accent">seamlessly with the structure.</span></h2>
+    <p class="lede rv d2">Connections govern the performance of steel structures. QBIC designs every connection <b>in 3D, within the same workflow as the global model</b>: end plates, flange connections, base plates, brackets, clamps and welded details — each dimensioned bolt by bolt and documented for fabrication.</p>
+    <div class="gal">
+      <div class="fig rv lb" data-cap="Bolted end-plate connection — beam to beam"><img src="assets/joint_endplate.png" alt="End plate joint" loading="lazy"><div class="cap"><span>End-plate joint</span></div></div>
+      <div class="fig rv d1 lb" data-cap="Octagonal flange connection — mast splice"><img src="assets/joint_flange_octagon.png" alt="Flange connection top view" loading="lazy"><div class="cap"><span>Mast flange splice</span></div></div>
+      <div class="fig rv d2 lb" data-cap="Pole base with gusset stiffeners on crossing beams"><img src="assets/joint_pole_gussets.png" alt="Pole base gussets" loading="lazy"><div class="cap"><span>Stiffened pole base</span></div></div>
+      <div class="fig rv d3 lb" data-cap="Hinged tube clamp — bracing connection"><img src="assets/joint_clamp.png" alt="Tube clamp joint" loading="lazy"><div class="cap"><span>Brace clamp</span></div></div>
+      <div class="fig rv lb" data-cap="Beam splice with cover plates"><img src="assets/joint_splice.png" alt="Bolted splice" loading="lazy"><div class="cap"><span>Bolted splice</span></div></div>
+      <div class="fig rv d1 lb" data-cap="Column base plate with stiffeners"><img src="assets/joint_baseplate.png" alt="Base plate" loading="lazy"><div class="cap"><span>Base plate</span></div></div>
+      <div class="fig rv d2 lb" data-cap="Curved gusset bracket — brace to chord"><img src="assets/joint_curved_gusset.png" alt="Curved gusset" loading="lazy"><div class="cap"><span>Curved gusset</span></div></div>
+      <div class="fig rv d3 lb" data-cap="Support bracket anchored to concrete deck"><img src="assets/joint_bracket_deck.png" alt="Bracket on deck" loading="lazy"><div class="cap"><span>Deck bracket</span></div></div>
+    </div>
+    <p class="muted rv" style="margin-top:1.6rem;font-family:var(--cond);letter-spacing:.1em;text-transform:uppercase;font-size:.78rem">Connection details from QBIC project studies — select any image to enlarge.</p>
+  </div>
+</section>
+
+<!-- ============ 05 CBFEM ============ -->
+<section id="cbfem">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num">Step 05 — Proof</span><span class="step-line"></span></div>
+    <h2 class="rv d1">Every plate, weld and bolt —<br>proven by <span class="accent">CBFEM</span>.</h2>
+    <p class="lede rv d2">Where classical design formulas reach their limits, we verify connections with the <b>Component-Based Finite Element Method</b>: plates are meshed, bolts and welds are represented as nonlinear components, and the assembly is loaded with all six internal forces simultaneously — in full compliance with <b>EN 1993-1-8</b>.</p>
+    <div class="split" style="margin-top:3rem">
+      <div class="rv-l">
+        <div class="compare" id="compare">
+          <img src="assets/joint_channel_bracket.png" alt="Joint geometry" class="bot">
+          <img src="assets/fem_mesh_overview.png" alt="CBFEM stress result" class="top">
+          <div class="handle"></div>
+          <div class="lab l">CBFEM result</div>
+          <div class="lab r">3D joint model</div>
+        </div>
+        <p class="muted" style="margin-top:.8rem;font-family:var(--cond);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase">Drag to compare — connection model and equivalent stress distribution</p>
+      </div>
+      <div class="rv-r">
+        <ul class="checks">
+          <li><b>Nonlinear components</b> — plates in plasticity, bolts in tension/shear/bearing, welds checked along every run.</li>
+          <li><b>All six internal forces</b> — N, V<sub>y</sub>, V<sub>z</sub>, M<sub>y</sub>, M<sub>z</sub>, M<sub>T</sub> applied together, not as separate hand cases.</li>
+          <li><b>Real stiffness</b> — joints classified rigid / semi-rigid / hinged from behaviour, feeding back into the global model.</li>
+          <li><b>Any geometry</b> — rolled, welded, built-up or thin-walled sections; if it can be fabricated, it can be verified.</li>
+        </ul>
+        <div class="utz">
+          <div class="row"><span class="name">Plate stress</span><div class="bar"><div class="fill" data-w="62" style="background:linear-gradient(90deg,#38a169,#a3c93a)"></div></div><span class="pct">62%</span></div>
+          <div class="row"><span class="name">Bolt capacity</span><div class="bar"><div class="fill" data-w="84" style="background:linear-gradient(90deg,#a3c93a,#e8b910)"></div></div><span class="pct">84%</span></div>
+          <div class="row"><span class="name">Weld capacity</span><div class="bar"><div class="fill" data-w="71" style="background:linear-gradient(90deg,#38a169,#e8b910)"></div></div><span class="pct">71%</span></div>
+          <div class="row"><span class="name">Anchoring</span><div class="bar"><div class="fill" data-w="56" style="background:linear-gradient(90deg,#38a169,#6fbf4a)"></div></div><span class="pct">56%</span></div>
+        </div>
+        <p class="muted" style="margin-top:1rem;font-size:.85rem;font-family:var(--cond);letter-spacing:.1em;text-transform:uppercase">Typical joint verification summary — every component reported</p>
+      </div>
+    </div>
+    <div class="gal" style="grid-template-columns:repeat(4,1fr)">
+      <div class="fig rv lb" data-cap="CBFEM — equivalent stress at tower leg joint"><img src="assets/fem_j1.png" alt="FEM joint stress 1" loading="lazy"><div class="cap"><span>Leg joint σ<sub>eqv</sub></span></div></div>
+      <div class="fig rv d1 lb" data-cap="CBFEM — stress concentration at bolted connection"><img src="assets/fem_j2.png" alt="FEM joint stress 2" loading="lazy"><div class="cap"><span>Bolted node</span></div></div>
+      <div class="fig rv d2 lb" data-cap="CBFEM — column stub under combined loading"><img src="assets/fem_stub.png" alt="FEM stub" loading="lazy"><div class="cap"><span>Column stub</span></div></div>
+      <div class="fig rv d3 lb" data-cap="CBFEM — circular flange with bolt ring"><img src="assets/fem_flange_ring.png" alt="FEM flange ring" loading="lazy"><div class="cap"><span>Flange ring</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 DRAWINGS ============ -->
+<section id="drawings">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num">Step 06 — Drawings</span><span class="step-line"></span></div>
+    <h2 class="rv d1">From verified model<br><span class="accent">to workshop drawing.</span></h2>
+    <p class="lede rv d2">Calculation and detailing are completed by documentation. Together with dedicated drafting partners specialised in <b>Tekla Structures</b> and <b>CAD</b>, we produce complete workshop drawing packages — general arrangements, part drawings, bolt lists and NC data — ready for fabrication without further interpretation.</p>
+    <div class="strip" style="margin-top:3rem">
+      <div class="blueprint rv lb" data-cap="Top view — canopy structure, with detail callouts (Tekla)"><img src="assets/tekla_canopy.png" alt="Tekla top view of canopy structure" loading="lazy"><div class="bp-cap"><span>Top view — canopy structure</span><span>Tekla · 1:45</span></div></div>
+      <div class="blueprint rv d1 lb" data-cap="Connection detail callouts and member labels (Tekla)"><img src="assets/tekla_detail_top.png" alt="Tekla connection detail callouts" loading="lazy"><div class="bp-cap"><span>Connection details</span><span>Tekla</span></div></div>
+      <div class="blueprint rv d2 lb" data-cap="Member labelling and typical details (Tekla)"><img src="assets/tekla_detail_bottom.png" alt="Tekla member labelling" loading="lazy"><div class="bp-cap"><span>Member labelling</span><span>Tekla</span></div></div>
+    </div>
+    <div class="split" style="margin-top:3rem">
+      <div class="rv-l">
+        <ul class="checks">
+          <li><b>Tekla Structures</b> — full 3D detailing; the fabrication model and the calculation model remain one and the same.</li>
+          <li><b>DSTV / NC output</b> — drilling, cutting and marking data delivered directly to workshop machinery.</li>
+          <li><b>Assembly &amp; erection drawings</b> — bolt lists, ballast plans, installation sequence and torque specifications included.</li>
+          <li><b>As-built documentation</b> — the executed structure recorded, verified and archived for the client.</li>
+        </ul>
+      </div>
+      <div class="rv-r">
+        <div class="motto">“<b>No execution without workshop drawings.</b>” Every QBIC study carries this requirement on its cover — the workshop drawing is the binding link between calculation and fabrication.</div>
+        <div class="chips" style="margin-top:1.6rem">
+          <span class="chip">Tekla Structures</span><span class="chip">AutoCAD</span><span class="chip">DSTV (.nc)</span><span class="chip">IFC</span><span class="chip">SDNF</span><span class="chip">STEP</span><span class="chip">PDF packages</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 BEYOND ============ -->
+<section id="beyond" class="dark">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num" style="color:var(--orange)">Step 07 — Beyond steel</span><span class="step-line"></span></div>
+    <h2 class="rv d1">Beyond steel: aluminum,<br><span class="accent" style="color:var(--orange)">concrete and masonry.</span></h2>
+    <p class="lede rv d2">The same toolchain — RFEM, CFD wind loading and component-based verification — extends across materials. QBIC also designs aluminum, concrete and masonry structures with the same rigour applied to steel, and anchor design into existing substrates is part of daily practice.</p>
+    <div class="mat-cards">
+      <div class="mat rv"><div class="ic">Al</div><h3>Aluminum structures</h3><p>Design of aluminum structures — masts, walkways, façade and support frames — including the material-specific stability, fatigue and connection verifications that aluminum requires.</p></div>
+      <div class="mat rv d1"><div class="ic">▦</div><h3>Masonry structures</h3><p>Design and verification of masonry structures and substructures, from load-bearing walls to heritage buildings carrying new installations — with qualified, tested anchor connections.</p></div>
+      <div class="mat rv d2"><div class="ic">▤</div><h3>Concrete structures</h3><p>Design of concrete elements — roof decks, foundations, anchor zones and base connections — from global verification down to fastener engineering.</p></div>
+    </div>
+    <p class="muted rv jp" style="margin-top:2.4rem;max-width:44rem">Every project that connects to an existing building closes with a verified connection into the parent structure — whether that parent is steel, concrete or historic masonry.</p>
+  </div>
+</section>
+
+<!-- ============ 08 A→Z ============ -->
+<section id="az">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num">A → Z</span><span class="step-line"></span></div>
+    <h2 class="rv d1">A project, <span class="accent">step by step.</span></h2>
+    <p class="lede rv d2">From first enquiry to executed structure — the QBIC workflow, divided into its individual steps.</p>
+    <div class="az">
+      <div class="az-item"><div class="bullet">A</div><h4><span>Intake</span>Project requirements &amp; site data</h4><p>Client requirements, site survey, measurements and existing drawings — every study starts from verified input.</p></div>
+      <div class="az-item"><div class="bullet">B</div><h4><span>Model</span>Structure in 3D</h4><p>The complete structure is modelled in RFEM — members, eccentricities, supports and equipment.</p></div>
+      <div class="az-item"><div class="bullet">C</div><h4><span>Wind</span>Digital wind tunnel</h4><p>RWIND computes the wind field — terrain, surrounding buildings and openings — across 12+ directions.</p></div>
+      <div class="az-item"><div class="bullet">D</div><h4><span>Analyse</span>Global verification</h4><p>Second-order global analysis, member design checks, deformations and dynamics.</p></div>
+      <div class="az-item"><div class="bullet">E</div><h4><span>Detail</span>Joint design</h4><p>Each connection is designed in 3D as part of the same model — plates, bolts, welds and anchors.</p></div>
+      <div class="az-item"><div class="bullet">F</div><h4><span>Prove</span>CBFEM verification</h4><p>Governing joints are meshed and verified component by component to EN 1993-1-8.</p></div>
+      <div class="az-item"><div class="bullet">G</div><h4><span>Draw</span>Workshop drawings</h4><p>Tekla and CAD partners produce fabrication and erection drawings, bolt lists and NC files.</p></div>
+      <div class="az-item"><div class="bullet">Z</div><h4><span>Deliver</span>Report, execution, as-built</h4><p>A complete, auditable study is delivered — and the structure is built exactly as calculated.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 CONTACT ============ -->
+<section id="contact">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="step-head rv"><span class="step-num">Step 08 — Contact</span><span class="step-line"></span></div>
+    <h2 class="rv d1">Your structure,<br><span class="accent">engineered from A to Z.</span></h2>
+    <div class="contact-grid" style="margin-top:2.6rem">
+      <div class="rv-l">
+        <p class="lede">QBIC is an engineering office of architects and engineers based in Ghent. We support operators, contractors, architects and private clients with structural design, analysis and documentation — with quality and knowledge development at the core of our practice.</p>
+        <div class="btn-row" style="margin-top:2rem">
+          <a class="btn primary" href="mailto:inne.lissens@qbic.gent">Start a project</a>
+          <a class="btn ghost" href="https://www.qbic.gent" target="_blank" rel="noopener">www.qbic.gent</a>
+        </div>
+      </div>
+      <div class="rv-r">
+        <div class="c-item"><div class="ic">⌖</div><div><div class="t1">Office</div><div class="t2">Beekstraat 6, 9030 Ghent, Belgium</div></div></div>
+        <div class="c-item"><div class="ic">✆</div><div><div class="t1">Phone</div><a class="t2" href="tel:+32496201292">+32 496 201 292</a></div></div>
+        <div class="c-item"><div class="ic">✉</div><div><div class="t1">Email</div><a class="t2" href="mailto:inne.lissens@qbic.gent">inne.lissens@qbic.gent</a></div></div>
+        <div class="c-item"><div class="ic">◷</div><div><div class="t1">Response</div><div class="t2">Fast-track studies on request</div></div></div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="sky"><img src="assets/skyline.png" alt="Ghent skyline"></div>
+    <div class="bar">
+      <span>© 2026 QBIC — Architects &amp; Engineers · Ghent</span>
+      <span>Steel · Wind · Joints · CBFEM · Tekla &amp; CAD</span>
+      <a href="https://www.qbic.gent" target="_blank" rel="noopener">qbic.gent</a>
+    </div>
+  </footer>
+</section>
+
+<!-- ============ lightbox ============ -->
+<div id="lightbox"><span class="x">✕</span><img src="" alt=""><div class="lb-cap"></div></div>
+<div id="keyhint"><kbd>↑</kbd><kbd>↓</kbd> navigate like a presentation</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- scroll progress + nav ---------- */
+const prog=$('#progress'), nav=$('#nav');
+addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+  nav.classList.toggle('scrolled',h.scrollTop>40);
+},{passive:true});
+
+/* ---------- step rail ---------- */
+const sections=[['hero','Intro'],['structures','01 Structures'],['wind','02 Wind'],['analysis','03 Analysis'],['joints','04 Joints'],['cbfem','05 CBFEM'],['drawings','06 Drawings'],['beyond','07 Beyond'],['az','A→Z'],['contact','Contact']];
+const rail=$('#rail');
+rail.innerHTML=sections.map(([id,l])=>`<a href="#${id}" data-id="${id}"><span class="lbl">${l}</span><span class="dot"></span></a>`).join('');
+const railLinks={}; $$('#rail a').forEach(a=>railLinks[a.dataset.id]=a);
+const navLinks={}; $$('nav .links a').forEach(a=>navLinks[a.getAttribute('href').slice(1)]=a);
+
+const darkIds=new Set(['wind','beyond']);
+const secObs=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(!e.isIntersecting)return;
+    const id=e.target.id;
+    Object.values(railLinks).forEach(a=>a.classList.remove('active'));
+    Object.values(navLinks).forEach(a=>a.classList.remove('active'));
+    railLinks[id]&&railLinks[id].classList.add('active');
+    navLinks[id]&&navLinks[id].classList.add('active');
+    nav.classList.toggle('on-dark',darkIds.has(id));
+    document.body.classList.toggle('dark-zone',darkIds.has(id));
+  });
+},{rootMargin:'-45% 0px -45% 0px'});
+sections.forEach(([id])=>{const el=document.getElementById(id); el&&secObs.observe(el);});
+
+/* ---------- reveal on scroll ---------- */
+const rvObs=new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); rvObs.unobserve(e.target);} });
+},{threshold:.18});
+$$('.rv,.rv-l,.rv-r,.counter,.pipe-step,.az-item').forEach(el=>rvObs.observe(el));
+
+/* pipeline stagger */
+$$('.pipe-step').forEach((el,i)=>el.style.transitionDelay=(i*.12)+'s');
+
+/* ---------- counters ---------- */
+const cObs=new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(!e.isIntersecting)return; cObs.unobserve(e.target);
+    const el=e.target, target=+el.dataset.count, t0=performance.now(), dur=1600;
+    const node=el.childNodes[0];
+    (function tick(t){
+      const p=Math.min((t-t0)/dur,1), v=Math.round(target*(1-Math.pow(1-p,3)));
+      node.nodeValue=v.toLocaleString('en-US').replace(/,/g,' ');
+      if(p<1)requestAnimationFrame(tick);
+    })(t0);
+  });
+},{threshold:.5});
+$$('[data-count]').forEach(el=>cObs.observe(el));
+
+/* ---------- utilization bars ---------- */
+const uObs=new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting){ $$('.fill',e.target).forEach?0:0;
+    e.target.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'); uObs.unobserve(e.target);} });
+},{threshold:.4});
+$$('.utz').forEach(el=>uObs.observe(el));
+
+/* ---------- hero wind particles ---------- */
+(function(){
+  const cv=$('#windCanvas'); if(!cv||reduced)return;
+  const ctx=cv.getContext('2d'); let W,Hh,parts=[];
+  const resize=()=>{W=cv.width=cv.offsetWidth*devicePixelRatio; Hh=cv.height=cv.offsetHeight*devicePixelRatio;};
+  resize(); addEventListener('resize',resize);
+  const NP=Math.min(90,innerWidth/14);
+  for(let i=0;i<NP;i++)parts.push({x:Math.random()*1,y:Math.random()*1,s:.3+Math.random()*1.4,l:30+Math.random()*70,a:Math.random()*100});
+  (function loop(){
+    ctx.clearRect(0,0,W,Hh);
+    parts.forEach(p=>{
+      p.x+=0.0009*p.s; p.a++;
+      if(p.x>1.05){p.x=-.05;p.y=Math.random();}
+      const y=p.y*Hh + Math.sin(p.x*9+p.a*.02)*14*devicePixelRatio;
+      const x=p.x*W, len=p.l*devicePixelRatio*p.s*.4;
+      const g=ctx.createLinearGradient(x-len,y,x,y);
+      g.addColorStop(0,'rgba(194,40,29,0)'); g.addColorStop(1,`rgba(194,40,29,${.10+p.s*.05})`);
+      ctx.strokeStyle=g; ctx.lineWidth=1.1*devicePixelRatio;
+      ctx.beginPath(); ctx.moveTo(x-len,y+Math.sin((p.x-len/W)*9+p.a*.02)*8); ctx.quadraticCurveTo(x-len/2,y-4,x,y); ctx.stroke();
+    });
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- wind section streamlines ---------- */
+(function(){
+  const cv=$('#windLines'); if(!cv||reduced)return;
+  const ctx=cv.getContext('2d'); let W,Hh;
+  const resize=()=>{W=cv.width=cv.offsetWidth*devicePixelRatio; Hh=cv.height=cv.offsetHeight*devicePixelRatio;};
+  resize(); addEventListener('resize',resize);
+  const NP=70, ps=[];
+  for(let i=0;i<NP;i++)ps.push({x:Math.random(),y:Math.random(),v:.4+Math.random()*1.2,ph:Math.random()*7});
+  let run=false;
+  new IntersectionObserver(es=>{run=es[0].isIntersecting;},{threshold:.05}).observe(cv);
+  (function loop(){
+    if(run){
+      ctx.clearRect(0,0,W,Hh);
+      ps.forEach(p=>{
+        p.x+=.0012*p.v; if(p.x>1.02){p.x=-.02;p.y=Math.random();}
+        const cxn=p.x*W, cyn=p.y*Hh+Math.sin(p.x*11+p.ph)*20;
+        const len=60*devicePixelRatio*p.v*.5;
+        const g=ctx.createLinearGradient(cxn-len,cyn,cxn,cyn);
+        g.addColorStop(0,'rgba(224,73,31,0)'); g.addColorStop(1,`rgba(224,73,31,${.12+p.v*.08})`);
+        ctx.strokeStyle=g; ctx.lineWidth=1.2*devicePixelRatio;
+        ctx.beginPath(); ctx.moveTo(cxn-len,cyn+6); ctx.quadraticCurveTo(cxn-len/2,cyn-6,cxn,cyn); ctx.stroke();
+      });
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- polar wind chart (real BMP benchmark values) ---------- */
+(function(){
+  const svg=$('#polar'); if(!svg)return;
+  const vals=[6.4,5.975,5.39,5.136,6.162,5.481,5.917,5.778,5.839,5.267,5.575,6.149]; // kN @ 0..330°
+  const C=170,R=118,minV=4.5,maxV=7;
+  const pt=(ang,v)=>{const r=(v-minV)/(maxV-minV)*R, a=(ang-90)*Math.PI/180; return [C+r*Math.cos(a),C+r*Math.sin(a)];};
+  let s='';
+  for(let i=1;i<=4;i++)s+=`<circle class="ring" cx="${C}" cy="${C}" r="${R*i/4}"/>`;
+  for(let i=0;i<12;i++){const a=(i*30-90)*Math.PI/180; s+=`<line class="axis" x1="${C}" y1="${C}" x2="${C+R*Math.cos(a)}" y2="${C+R*Math.sin(a)}"/>`;
+    const lx=C+(R+16)*Math.cos(a), ly=C+(R+16)*Math.sin(a);
+    s+=`<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle">${i*30}°</text>`;}
+  const pts=vals.map((v,i)=>pt(i*30,v));
+  s+=`<polygon class="pline" points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+  pts.forEach((p,i)=>{s+=`<circle class="pdot" cx="${p[0]}" cy="${p[1]}" r="3.4"/>`;
+    const a=(i*30-90)*Math.PI/180; s+=`<text class="val" x="${p[0]+11*Math.cos(a)}" y="${p[1]+11*Math.sin(a)}" text-anchor="middle" dominant-baseline="middle">${vals[i].toFixed(1)}</text>`;});
+  svg.innerHTML=s;
+  const poly=svg.querySelector('.pline');
+  new IntersectionObserver(es=>{
+    if(!es[0].isIntersecting)return;
+    if(!reduced){poly.style.transformOrigin=`${C}px ${C}px`;
+      poly.animate([{transform:'scale(.25)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:1100,easing:'cubic-bezier(.2,.7,.2,1)'});
+      svg.querySelectorAll('.pdot,.val').forEach((el,i)=>el.animate([{opacity:0},{opacity:1}],{duration:400,delay:500+i*40,fill:'backwards'}));}
+  },{threshold:.4}).observe(svg);
+})();
+
+/* ---------- CBFEM compare slider ---------- */
+(function(){
+  const c=$('#compare'); if(!c)return;
+  const set=x=>{const r=c.getBoundingClientRect(); c.style.setProperty('--x',Math.max(4,Math.min(96,(x-r.left)/r.width*100))+'%');};
+  let drag=false;
+  c.addEventListener('pointerdown',e=>{drag=true;set(e.clientX);c.setPointerCapture(e.pointerId);});
+  c.addEventListener('pointermove',e=>drag&&set(e.clientX));
+  c.addEventListener('pointerup',()=>drag=false);
+  /* gentle auto-sweep to invite interaction */
+  if(!reduced){let played=false;
+    new IntersectionObserver(es=>{
+      if(es[0].isIntersecting&&!played){played=true;
+        let t0=null; const sweep=t=>{if(!t0)t0=t; const p=Math.min((t-t0)/1800,1);
+          if(!drag)c.style.setProperty('--x',(50+28*Math.sin(p*Math.PI*2))+'%');
+          if(p<1)requestAnimationFrame(sweep); else if(!drag)c.style.setProperty('--x','50%');};
+        requestAnimationFrame(sweep);}
+    },{threshold:.5}).observe(c);}
+})();
+
+/* ---------- lightbox ---------- */
+(function(){
+  const lb=$('#lightbox'), img=lb.querySelector('img'), cap=lb.querySelector('.lb-cap');
+  $$('.lb').forEach(f=>f.addEventListener('click',()=>{
+    img.src=f.querySelector('img').src; cap.textContent=f.dataset.cap||''; lb.classList.add('open');
+  }));
+  lb.addEventListener('click',()=>lb.classList.remove('open'));
+  addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open');});
+})();
+
+/* ---------- presentation-style key navigation ---------- */
+(function(){
+  const ids=sections.map(([id])=>id);
+  const cur=()=>{let best=0,bd=1e9; ids.forEach((id,i)=>{const el=document.getElementById(id); if(!el)return;
+    const d=Math.abs(el.getBoundingClientRect().top); if(d<bd){bd=d;best=i;}}); return best;};
+  addEventListener('keydown',e=>{
+    if($('#lightbox').classList.contains('open'))return;
+    if(['ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault(); const i=Math.min(cur()+1,ids.length-1); document.getElementById(ids[i]).scrollIntoView({behavior:'smooth'});}
+    if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault(); const i=Math.max(cur()-1,0); document.getElementById(ids[i]).scrollIntoView({behavior:'smooth'});}
+  });
+})();
+})();
+</script>
+</body>
+</html>
